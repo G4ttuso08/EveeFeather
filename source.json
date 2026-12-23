@@ -8,9 +8,15 @@
       "developerName": "EeveeSpotify",
       "subtitle": "EeveeSpotify for Feather",
       "localizedDescription": "EeveeSpotify patched for certificate signing.",
-      "version": "7.5.1",
-      "versionDate": "2026-12-22",
-      "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/7.5.1-2026-12-22-07-54-27/EeveeSpotify-9.2.10-ESR-7.5.1-patched.ipa"
+      "iconURL": "https://raw.githubusercontent.com/estrogencat/EeveeIPA/75a728252c17b7f8d44aefa705139eb2cdf04e11/Files/placeholder.png",
+      "versions": [
+        {
+          "version": "7.5.1",
+          "date": "2026-12-22T08:05:09Z",
+          "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/7.5.1-2026-12-22-07-54-27/EeveeSpotify-9.2.10-ESR-7.5.1-patched.ipa",
+          "size": 141237473
+        }
+      ]
     }
   ],
   "news": []

@@ -23,31 +23,48 @@ jobs:
           set -euo pipefail
 
           releases=$(curl -fsSL \
-            https://api.github.com/repos/estrogencat/EeveeIPA/releases)
+            "https://api.github.com/repos/estrogencat/EeveeIPA/releases?per_page=100")
 
-          asset=$(jq -cer '
+          asset=$(jq -cr '
             [
               .[]
               | select(.draft == false)
+              | select(
+                  (((.name // "") + " " + (.tag_name // ""))
+                    | ascii_downcase
+                    | contains("vitrine")
+                    | not)
+                )
               | . as $release
-              | .assets[]
+              | .assets[]?
               | select(.name | startswith("EeveeSpotify-"))
               | select(.name | endswith("-patched.ipa"))
-              | select((.name | endswith("-LG-patched.ipa")) | not)
+              | select((.name | ascii_downcase | contains("-lg")) | not)
+              | select((.name | ascii_downcase | contains("vitrine")) | not)
               | {
                   name: .name,
                   url: .browser_download_url,
+                  size: .size,
                   date: $release.published_at
                 }
-            ][0]
+            ]
+            | sort_by(.date)
+            | reverse
+            | .[0] // empty
           ' <<< "$releases")
+
+          if [[ -z "$asset" ]]; then
+            echo "No standard patched EeveeSpotify IPA found."
+            exit 1
+          fi
 
           url=$(jq -r '.url' <<< "$asset")
           name=$(jq -r '.name' <<< "$asset")
-          date=$(jq -r '.date' <<< "$asset" | cut -dT -f1)
+          date=$(jq -r '.date' <<< "$asset")
+          size=$(jq -r '.size' <<< "$asset")
           version=$(sed -E 's/^EeveeSpotify-[^-]+-ESR-([^-]+)-patched\.ipa$/\1/' <<< "$name")
 
-          if [[ "$version" == "$name" || -z "$url" ]]; then
+          if [[ "$version" == "$name" || -z "$url" || -z "$date" || ! "$size" =~ ^[0-9]+$ ]]; then
             echo "Could not identify release."
             exit 1
           fi
@@ -55,24 +72,45 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "date=$date" >> "$GITHUB_OUTPUT"
           echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "size=$size" >> "$GITHUB_OUTPUT"
 
       - name: Update source.json
         env:
           VERSION: ${{ steps.release.outputs.version }}
           RELEASE_DATE: ${{ steps.release.outputs.date }}
           DOWNLOAD_URL: ${{ steps.release.outputs.url }}
+          IPA_SIZE: ${{ steps.release.outputs.size }}
         run: |
           set -euo pipefail
           jq \
             --arg version "$VERSION" \
             --arg date "$RELEASE_DATE" \
             --arg url "$DOWNLOAD_URL" \
-            '.apps[0].version = $version |
-             .apps[0].versionDate = $date |
-             .apps[0].downloadURL = $url' \
+            --arg size "$IPA_SIZE" \
+            '.apps[0] |= (
+               del(.version, .versionDate, .downloadURL) |
+               .versions[0].version = $version |
+               .versions[0].date = $date |
+               .versions[0].downloadURL = $url |
+               .versions[0].size = ($size | tonumber)
+             )' \
             source.json > source.tmp
           mv source.tmp source.json
-          jq -e . source.json >/dev/null
+          jq -e '
+            (.name | type == "string") and
+            (.apps | type == "array" and length > 0) and
+            (.apps[0].name | type == "string") and
+            (.apps[0].bundleIdentifier | type == "string") and
+            (.apps[0].developerName | type == "string") and
+            (.apps[0].iconURL | type == "string") and
+            (.apps[0].localizedDescription | type == "string") and
+            (.apps[0].versions | type == "array" and length > 0) and
+            (.apps[0].versions[0].version | type == "string") and
+            (.apps[0].versions[0].date | type == "string") and
+            (.apps[0].versions[0].downloadURL | type == "string") and
+            (.apps[0].versions[0].size | type == "number") and
+            ((.apps[0] | has("version") or has("versionDate") or has("downloadURL")) | not)
+          ' source.json >/dev/null
 
       - name: Commit changes
         run: |

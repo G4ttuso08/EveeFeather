@@ -1,0 +1,17 @@
+{
+  "name": "EveeSpotify",
+  "identifier": "com.g4ttuso08.evee-feather",
+  "apps": [
+    {
+      "name": "EeveeSpotify",
+      "bundleIdentifier": "com.spotify.client",
+      "developerName": "EeveeSpotify",
+      "subtitle": "EeveeSpotify for Feather",
+      "localizedDescription": "EeveeSpotify patched for certificate signing.",
+      "version": "7.5.1",
+      "versionDate": "2026-12-22",
+      "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/7.5.1-2026-12-22-07-54-27/EeveeSpotify-9.2.10-ESR-7.5.1-patched.ipa"
+    }
+  ],
+  "news": []
+}

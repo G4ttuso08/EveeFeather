@@ -88,11 +88,13 @@ jobs:
             --arg url "$DOWNLOAD_URL" \
             --arg size "$IPA_SIZE" \
             '.apps[0] |= (
+               .iconURL as $iconURL |
                del(.version, .versionDate, .downloadURL) |
                .versions[0].version = $version |
                .versions[0].date = $date |
                .versions[0].downloadURL = $url |
-               .versions[0].size = ($size | tonumber)
+               .versions[0].size = ($size | tonumber) |
+               .iconURL = $iconURL
              )' \
             source.json > source.tmp
           mv source.tmp source.json
@@ -102,7 +104,7 @@ jobs:
             (.apps[0].name | type == "string") and
             (.apps[0].bundleIdentifier | type == "string") and
             (.apps[0].developerName | type == "string") and
-            (.apps[0].iconURL | type == "string") and
+            (.apps[0].iconURL | type == "string" and length > 0) and
             (.apps[0].localizedDescription | type == "string") and
             (.apps[0].versions | type == "array" and length > 0) and
             (.apps[0].versions[0].version | type == "string") and
